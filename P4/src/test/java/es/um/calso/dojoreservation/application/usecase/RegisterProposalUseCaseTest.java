@@ -2,6 +2,7 @@ package es.um.calso.dojoreservation.application.usecase;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import es.um.calso.dojoreservation.domain.model.TrainingProposal;
 import es.um.calso.dojoreservation.domain.port.DojoRepository;
@@ -38,5 +39,17 @@ class RegisterProposalUseCaseTest {
         assertEquals("DOJO-01", stored.get().dojoId());
         assertEquals("SES-001", stored.get().sessionId());
         assertEquals(45, stored.get().durationMinutes());
+    }
+    
+    @Test
+    void testGivenZeroDurationProposalWhenRegisterThenRejectedAndNotStored() {
+        DojoRepository dojoRepository = new InMemoryDojoRepository();
+        TrainingProposalRepository proposalRepository = new InMemoryTrainingProposalRepository();
+        RegisterProposalUseCase useCase = new RegisterProposalUseCase(dojoRepository, proposalRepository);
+
+        boolean accepted = useCase.register("DOJO-01", "SES-001", "PROP-003", 0);
+
+        assertFalse(accepted);
+        assertTrue(proposalRepository.findById("PROP-003").isEmpty());
     }
 }

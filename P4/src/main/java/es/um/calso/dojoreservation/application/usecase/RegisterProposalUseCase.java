@@ -21,7 +21,7 @@ public class RegisterProposalUseCase {
     public boolean register(String dojoId, String sessionId, String proposalId, int durationMinutes) {
         Dojo dojo = dojoRepository.findById(dojoId).orElseThrow();
         TrainingSession session = dojo.findSessionById(sessionId).orElseThrow();
-        if (durationMinutes <= session.maximumDurationMinutes()) {
+        if (durationMinutes > 0 && durationMinutes <= session.maximumDurationMinutes()) {
             TrainingProposal proposal = new TrainingProposal(proposalId, dojoId, sessionId, durationMinutes);
             proposalRepository.save(proposal);
             return true;

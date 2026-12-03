@@ -19,11 +19,7 @@ public class RegisterProposalUseCase {
         this.proposalRepository = proposalRepository;
     }
 
-    public boolean register(String dojoId, String sessionId, String proposalId, int durationMinutes) {
-        return registerWithOutcome(dojoId, sessionId, proposalId, durationMinutes).accepted();
-    }
-
-    public RegistrationResult registerWithOutcome(
+    public RegistrationResult register(
             String dojoId, String sessionId, String proposalId, int durationMinutes) {
         Dojo dojo = dojoRepository.findById(dojoId).orElseThrow();
         TrainingSession session = dojo.findSessionById(sessionId).orElseThrow();

@@ -11,27 +11,31 @@ import es.um.calso.dojoreservation.domain.port.TrainingProposalRepository;
 import es.um.calso.dojoreservation.infrastructure.persistence.InMemoryDojoRepository;
 import es.um.calso.dojoreservation.infrastructure.persistence.InMemoryTrainingProposalRepository;
 import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class RegisterProposalUseCaseTest {
 
+    private TrainingProposalRepository proposalRepository;
+    private RegisterProposalUseCase useCase;
+
+    @BeforeEach
+    void setUp() {
+        DojoRepository dojoRepository = new InMemoryDojoRepository();
+        this.proposalRepository = new InMemoryTrainingProposalRepository();
+        this.useCase = new RegisterProposalUseCase(dojoRepository, proposalRepository);
+    }
+
     @Test
     void testGivenScheduledSessionOf60MinutesWhenRegister45MinuteProposalThenAccepted() {
-        DojoRepository dojoRepository = new InMemoryDojoRepository();
-        TrainingProposalRepository proposalRepository = new InMemoryTrainingProposalRepository();
-        RegisterProposalUseCase useCase = new RegisterProposalUseCase(dojoRepository, proposalRepository);
+        RegistrationResult result = useCase.register("DOJO-01", "SES-001", "PROP-001", 45);
 
-        boolean accepted = useCase.register("DOJO-01", "SES-001", "PROP-001", 45);
-
-        assertTrue(accepted);
+        assertTrue(result.accepted());
+        assertTrue(result.rejectionReason().isEmpty());
     }
 
     @Test
     void testGivenValidProposalWhenRegisterThenProposalCanBeRetrievedWithDojoAndSession() {
-        DojoRepository dojoRepository = new InMemoryDojoRepository();
-        TrainingProposalRepository proposalRepository = new InMemoryTrainingProposalRepository();
-        RegisterProposalUseCase useCase = new RegisterProposalUseCase(dojoRepository, proposalRepository);
-
         useCase.register("DOJO-01", "SES-001", "PROP-001", 45);
 
         Optional<TrainingProposal> stored = proposalRepository.findById("PROP-001");
@@ -44,23 +48,15 @@ class RegisterProposalUseCaseTest {
 
     @Test
     void testGivenZeroDurationProposalWhenRegisterThenRejectedAndNotStored() {
-        DojoRepository dojoRepository = new InMemoryDojoRepository();
-        TrainingProposalRepository proposalRepository = new InMemoryTrainingProposalRepository();
-        RegisterProposalUseCase useCase = new RegisterProposalUseCase(dojoRepository, proposalRepository);
+        RegistrationResult result = useCase.register("DOJO-01", "SES-001", "PROP-003", 0);
 
-        boolean accepted = useCase.register("DOJO-01", "SES-001", "PROP-003", 0);
-
-        assertFalse(accepted);
+        assertFalse(result.accepted());
         assertTrue(proposalRepository.findById("PROP-003").isEmpty());
     }
 
     @Test
-    void testGivenProposalExceedingAvailableDurationWhenRegisterWithOutcomeThenRejectedWithExceedsReason() {
-        DojoRepository dojoRepository = new InMemoryDojoRepository();
-        TrainingProposalRepository proposalRepository = new InMemoryTrainingProposalRepository();
-        RegisterProposalUseCase useCase = new RegisterProposalUseCase(dojoRepository, proposalRepository);
-
-        RegistrationResult result = useCase.registerWithOutcome("DOJO-01", "SES-001", "PROP-002", 75);
+    void testGivenProposalExceedingAvailableDurationWhenRegisterThenRejectedWithExceedsReason() {
+        RegistrationResult result = useCase.register("DOJO-01", "SES-001", "PROP-002", 75);
 
         assertFalse(result.accepted());
         assertEquals(Optional.of(RejectionReason.PROPOSAL_EXCEEDS_AVAILABLE_DURATION), result.rejectionReason());
@@ -68,12 +64,8 @@ class RegisterProposalUseCaseTest {
     }
 
     @Test
-    void testGivenProposalOneMinuteAboveLimitWhenRegisterWithOutcomeThenRejectedWithExceedsReason() {
-        DojoRepository dojoRepository = new InMemoryDojoRepository();
-        TrainingProposalRepository proposalRepository = new InMemoryTrainingProposalRepository();
-        RegisterProposalUseCase useCase = new RegisterProposalUseCase(dojoRepository, proposalRepository);
-
-        RegistrationResult result = useCase.registerWithOutcome("DOJO-01", "SES-001", "PROP-007", 61);
+    void testGivenProposalOneMinuteAboveLimitWhenRegisterThenRejectedWithExceedsReason() {
+        RegistrationResult result = useCase.register("DOJO-01", "SES-001", "PROP-007", 61);
 
         assertFalse(result.accepted());
         assertEquals(Optional.of(RejectionReason.PROPOSAL_EXCEEDS_AVAILABLE_DURATION), result.rejectionReason());
@@ -81,12 +73,8 @@ class RegisterProposalUseCaseTest {
     }
 
     @Test
-    void testGivenZeroDurationProposalWhenRegisterWithOutcomeThenRejectedWithInvalidDurationReason() {
-        DojoRepository dojoRepository = new InMemoryDojoRepository();
-        TrainingProposalRepository proposalRepository = new InMemoryTrainingProposalRepository();
-        RegisterProposalUseCase useCase = new RegisterProposalUseCase(dojoRepository, proposalRepository);
-
-        RegistrationResult result = useCase.registerWithOutcome("DOJO-01", "SES-001", "PROP-003", 0);
+    void testGivenZeroDurationProposalWhenRegisterThenRejectedWithInvalidDurationReason() {
+        RegistrationResult result = useCase.register("DOJO-01", "SES-001", "PROP-003", 0);
 
         assertFalse(result.accepted());
         assertEquals(Optional.of(RejectionReason.INVALID_PROPOSAL_DURATION), result.rejectionReason());

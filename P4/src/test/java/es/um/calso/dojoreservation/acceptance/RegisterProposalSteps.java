@@ -1,11 +1,13 @@
 package es.um.calso.dojoreservation.acceptance;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import es.um.calso.dojoreservation.application.usecase.RegisterProposalUseCase;
 import es.um.calso.dojoreservation.application.usecase.RegistrationResult;
 import es.um.calso.dojoreservation.domain.model.Dojo;
+import es.um.calso.dojoreservation.domain.model.RejectionReason;
 import es.um.calso.dojoreservation.domain.model.TrainingProposal;
 import es.um.calso.dojoreservation.domain.port.DojoRepository;
 import es.um.calso.dojoreservation.domain.port.TrainingProposalRepository;
@@ -52,5 +54,18 @@ public class RegisterProposalSteps {
         assertEquals(durationMinutes, stored.get().durationMinutes());
         assertEquals(dojoId, stored.get().dojoId());
         assertEquals(sessionId, stored.get().sessionId());
+    }
+
+    @Then("the proposal is rejected with reason {string}")
+    public void theProposalIsRejectedWithReason(String expectedReason) {
+        assertFalse(registrationResult.accepted());
+        assertEquals(
+                Optional.of(RejectionReason.valueOf(expectedReason)),
+                registrationResult.rejectionReason());
+    }
+
+    @Then("proposal {string} is not registered")
+    public void proposalIsNotRegistered(String proposalId) {
+        assertTrue(proposalRepository.findById(proposalId).isEmpty());
     }
 }

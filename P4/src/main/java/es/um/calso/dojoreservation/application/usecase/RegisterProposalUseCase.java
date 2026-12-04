@@ -59,6 +59,12 @@ public class RegisterProposalUseCase {
         if (exercises.stream().anyMatch(e -> e.durationMinutes() <= 0)) {
             return RegistrationResult.reject(RejectionReason.INVALID_EXERCISE_DURATION);
         }
+        int totalExercisesDuration = exercises.stream()
+                .mapToInt(Exercise::durationMinutes)
+                .sum();
+        if (totalExercisesDuration != durationMinutes) {
+            return RegistrationResult.reject(RejectionReason.EXERCISE_DURATION_MISMATCH);
+        }
 
         TrainingProposal proposal =
                 new TrainingProposal(proposalId, dojoId, sessionId, durationMinutes, exercises);

@@ -140,7 +140,7 @@ class RegisterProposalUseCaseTest {
         assertFalse(result.accepted());
         assertEquals(Optional.of(RejectionReason.INVALID_EXERCISE_DURATION), result.rejectionReason());
         assertTrue(proposalRepository.findById("PROP-MIX-005D-NEG").isEmpty());
-    }´
+    }
     
     @Test
     void testGivenExercisesDurationSumMismatchWhenRegisterThenRejectedWithDurationMismatch() {

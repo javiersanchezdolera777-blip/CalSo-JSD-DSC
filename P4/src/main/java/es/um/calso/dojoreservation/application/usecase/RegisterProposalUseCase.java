@@ -8,10 +8,7 @@ import es.um.calso.dojoreservation.domain.model.TrainingSession;
 import es.um.calso.dojoreservation.domain.port.DojoRepository;
 import es.um.calso.dojoreservation.domain.port.TrainingProposalRepository;
 import java.util.List;
-import es.um.calso.dojoreservation.domain.model.TechnicalExercise;
-import es.um.calso.dojoreservation.domain.model.ExerciseIntensity;
-import es.um.calso.dojoreservation.domain.model.PhysicalExercise;
-import es.um.calso.dojoreservation.domain.model.TrainingLevel;
+import java.util.Optional;
 
 public class RegisterProposalUseCase {
 
@@ -30,11 +27,9 @@ public class RegisterProposalUseCase {
         Dojo dojo = dojoRepository.findById(dojoId).orElseThrow();
         TrainingSession session = dojo.findSessionById(sessionId).orElseThrow();
 
-        if (durationMinutes <= 0) {
-            return RegistrationResult.reject(RejectionReason.INVALID_PROPOSAL_DURATION);
-        }
-        if (durationMinutes > session.maximumDurationMinutes()) {
-            return RegistrationResult.reject(RejectionReason.PROPOSAL_EXCEEDS_AVAILABLE_DURATION);
+        Optional<RejectionReason> durationError = validateGlobalDuration(durationMinutes, session);
+        if (durationError.isPresent()) {
+            return RegistrationResult.reject(durationError.get());
         }
 
         TrainingProposal proposal = new TrainingProposal(proposalId, dojoId, sessionId, durationMinutes);
@@ -51,36 +46,10 @@ public class RegisterProposalUseCase {
         Dojo dojo = dojoRepository.findById(dojoId).orElseThrow();
         TrainingSession session = dojo.findSessionById(sessionId).orElseThrow();
 
-        if (durationMinutes <= 0) {
-            return RegistrationResult.reject(RejectionReason.INVALID_PROPOSAL_DURATION);
-        }
-        if (durationMinutes > session.maximumDurationMinutes()) {
-            return RegistrationResult.reject(RejectionReason.PROPOSAL_EXCEEDS_AVAILABLE_DURATION);
-        }
-        if (exercises == null || exercises.isEmpty()) {
-            return RegistrationResult.reject(RejectionReason.EXERCISES_REQUIRED);
-        }
-        if (exercises.stream().anyMatch(e -> e.durationMinutes() <= 0)) {
-            return RegistrationResult.reject(RejectionReason.INVALID_EXERCISE_DURATION);
-        }
-        
-        int totalExercisesDuration = exercises.stream()
-                .mapToInt(Exercise::durationMinutes)
-                .sum();
-        if (totalExercisesDuration != durationMinutes) {
-            return RegistrationResult.reject(RejectionReason.EXERCISE_DURATION_MISMATCH);
-        }
-        for (Exercise exercise : exercises) {
-            if (exercise instanceof PhysicalExercise physical
-                    && !isIntensityAllowed(session.level(), physical.intensity())) {
-                return RegistrationResult.reject(RejectionReason.INTENSITY_NOT_ALLOWED);
-            }
-        }
-        for (Exercise exercise : exercises) {
-            if (exercise instanceof TechnicalExercise technical
-                    && !dojo.weapons().containsAll(technical.requiredWeapons())) {
-                return RegistrationResult.reject(RejectionReason.REQUIRED_WEAPON_UNAVAILABLE);
-            }
+        Optional<RejectionReason> validationError = validateGlobalDuration(durationMinutes, session)
+                .or(() -> validateExercises(durationMinutes, exercises, dojo, session));
+        if (validationError.isPresent()) {
+            return RegistrationResult.reject(validationError.get());
         }
 
         TrainingProposal proposal =
@@ -89,12 +58,36 @@ public class RegisterProposalUseCase {
         return RegistrationResult.accept();
     }
 
-    private boolean isIntensityAllowed(TrainingLevel level, ExerciseIntensity intensity) {
-        return switch (level) {
-            case BEGINNER -> intensity == ExerciseIntensity.LOW;
-            case INTERMEDIATE -> intensity != ExerciseIntensity.HIGH;
-            case ADVANCED -> true;
-        };
-    
+    private Optional<RejectionReason> validateGlobalDuration(int durationMinutes, TrainingSession session) {
+        if (durationMinutes <= 0) {
+            return Optional.of(RejectionReason.INVALID_PROPOSAL_DURATION);
+        }
+        if (durationMinutes > session.maximumDurationMinutes()) {
+            return Optional.of(RejectionReason.PROPOSAL_EXCEEDS_AVAILABLE_DURATION);
+        }
+        return Optional.empty();
+    }
+
+    private Optional<RejectionReason> validateExercises(
+            int declaredDuration, List<Exercise> exercises, Dojo dojo, TrainingSession session) {
+        if (exercises == null || exercises.isEmpty()) {
+            return Optional.of(RejectionReason.EXERCISES_REQUIRED);
+        }
+        if (exercises.stream().anyMatch(e -> e.durationMinutes() <= 0)) {
+            return Optional.of(RejectionReason.INVALID_EXERCISE_DURATION);
+        }
+        int totalDuration = exercises.stream()
+                .mapToInt(Exercise::durationMinutes)
+                .sum();
+        if (totalDuration != declaredDuration) {
+            return Optional.of(RejectionReason.EXERCISE_DURATION_MISMATCH);
+        }
+        if (exercises.stream().anyMatch(e -> !e.isIntensityAllowedFor(session.level()))) {
+            return Optional.of(RejectionReason.INTENSITY_NOT_ALLOWED);
+        }
+        if (exercises.stream().anyMatch(e -> !e.areWeaponsAvailableIn(dojo))) {
+            return Optional.of(RejectionReason.REQUIRED_WEAPON_UNAVAILABLE);
+        }
+        return Optional.empty();
     }
 }

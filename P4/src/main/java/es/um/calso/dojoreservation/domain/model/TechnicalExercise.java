@@ -9,4 +9,9 @@ public record TechnicalExercise(int durationMinutes, Set<Weapon> requiredWeapons
         Objects.requireNonNull(requiredWeapons, "Required weapons set cannot be null");
         requiredWeapons = Set.copyOf(requiredWeapons);
     }
+    
+    @Override
+    public boolean areWeaponsAvailableIn(Dojo dojo) {
+        return dojo.weapons().containsAll(requiredWeapons);
+    }
 }

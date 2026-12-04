@@ -7,4 +7,9 @@ public record PhysicalExercise(int durationMinutes, ExerciseIntensity intensity)
     public PhysicalExercise {
         Objects.requireNonNull(intensity, "Exercise intensity is required");
     }
+    
+    @Override
+    public boolean isIntensityAllowedFor(TrainingLevel level) {
+        return level.allows(intensity);
+    }
 }

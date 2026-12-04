@@ -63,6 +63,14 @@ public class RegisterProposalSteps {
         this.registrationResult =
                 useCase.register(selectedDojoId, sessionId, proposalId, durationMinutes, exercises);
     }
+    
+    @When("the sensei registers detailed proposal {string} of {int} minutes for session {string} with an empty list of exercises")
+    public void theSenseiRegistersDetailedProposalWithEmptyExercises(
+            String proposalId, int durationMinutes, String sessionId) {
+        this.submittedExercises = List.of();
+        this.registrationResult =
+                useCase.register(selectedDojoId, sessionId, proposalId, durationMinutes, List.of());
+    }
 
     @Then("the proposal is accepted")
     public void theProposalIsAccepted() {

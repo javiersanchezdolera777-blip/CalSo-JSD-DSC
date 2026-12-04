@@ -56,6 +56,9 @@ public class RegisterProposalUseCase {
         if (exercises == null || exercises.isEmpty()) {
             return RegistrationResult.reject(RejectionReason.EXERCISES_REQUIRED);
         }
+        if (exercises.stream().anyMatch(e -> e.durationMinutes() <= 0)) {
+            return RegistrationResult.reject(RejectionReason.INVALID_EXERCISE_DURATION);
+        }
 
         TrainingProposal proposal =
                 new TrainingProposal(proposalId, dojoId, sessionId, durationMinutes, exercises);

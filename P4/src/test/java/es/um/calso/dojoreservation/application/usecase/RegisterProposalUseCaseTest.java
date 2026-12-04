@@ -4,13 +4,20 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import es.um.calso.dojoreservation.domain.model.Exercise;
+import es.um.calso.dojoreservation.domain.model.ExerciseIntensity;
+import es.um.calso.dojoreservation.domain.model.PhysicalExercise;
 import es.um.calso.dojoreservation.domain.model.RejectionReason;
+import es.um.calso.dojoreservation.domain.model.TechnicalExercise;
 import es.um.calso.dojoreservation.domain.model.TrainingProposal;
+import es.um.calso.dojoreservation.domain.model.Weapon;
 import es.um.calso.dojoreservation.domain.port.DojoRepository;
 import es.um.calso.dojoreservation.domain.port.TrainingProposalRepository;
 import es.um.calso.dojoreservation.infrastructure.persistence.InMemoryDojoRepository;
 import es.um.calso.dojoreservation.infrastructure.persistence.InMemoryTrainingProposalRepository;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -79,5 +86,24 @@ class RegisterProposalUseCaseTest {
         assertFalse(result.accepted());
         assertEquals(Optional.of(RejectionReason.INVALID_PROPOSAL_DURATION), result.rejectionReason());
         assertTrue(proposalRepository.findById("PROP-003").isEmpty());
+    }
+
+    @Test
+    void testGivenValidMixedProposalWhenRegisterThenAcceptedAndRetrievableWithExercises() {
+        List<Exercise> exercises = List.of(
+                new TechnicalExercise(25, Set.of(new Weapon("BO"))),
+                new PhysicalExercise(20, ExerciseIntensity.LOW));
+
+        RegistrationResult result = useCase.register("DOJO-01", "SES-001", "PROP-MIX-005A", 45, exercises);
+
+        assertTrue(result.accepted());
+        assertTrue(result.rejectionReason().isEmpty());
+        Optional<TrainingProposal> stored = proposalRepository.findById("PROP-MIX-005A");
+        assertTrue(stored.isPresent());
+        assertEquals("PROP-MIX-005A", stored.get().id());
+        assertEquals("DOJO-01", stored.get().dojoId());
+        assertEquals("SES-001", stored.get().sessionId());
+        assertEquals(45, stored.get().durationMinutes());
+        assertEquals(exercises, stored.get().exercises());
     }
 }

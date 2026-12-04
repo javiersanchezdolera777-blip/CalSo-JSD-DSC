@@ -140,6 +140,19 @@ class RegisterProposalUseCaseTest {
         assertFalse(result.accepted());
         assertEquals(Optional.of(RejectionReason.INVALID_EXERCISE_DURATION), result.rejectionReason());
         assertTrue(proposalRepository.findById("PROP-MIX-005D-NEG").isEmpty());
+    }´
+    
+    @Test
+    void testGivenExercisesDurationSumMismatchWhenRegisterThenRejectedWithDurationMismatch() {
+        List<Exercise> exercises = List.of(
+                new TechnicalExercise(25, Set.of(new Weapon("BO"))),
+                new PhysicalExercise(20, ExerciseIntensity.LOW));
+
+        RegistrationResult result = useCase.register("DOJO-01", "SES-001", "PROP-MIX-005B", 50, exercises);
+
+        assertFalse(result.accepted());
+        assertEquals(Optional.of(RejectionReason.EXERCISE_DURATION_MISMATCH), result.rejectionReason());
+        assertTrue(proposalRepository.findById("PROP-MIX-005B").isEmpty());
     }
     
 }

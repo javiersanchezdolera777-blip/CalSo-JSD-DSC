@@ -32,3 +32,11 @@ Feature: Incorporate technical and physical exercises into a training proposal
       | PHYSICAL  | 20       |         | LOW       |
     Then the proposal is rejected with reason "EXERCISE_DURATION_MISMATCH"
     And proposal "PROP-MIX-005B" is not registered
+    
+  Scenario: BDD-04 - Reject a proposal with a technical exercise requiring an unavailable weapon
+    Given dojo "DOJO-01" has the scheduled session "SES-001"
+    When the sensei registers detailed proposal "PROP-TEC-004" of 45 minutes for session "SES-001" with exercises:
+      | type      | duration | weapons  | intensity |
+      | TECHNICAL | 45       | NUNCHAKU |           |
+    Then the proposal is rejected with reason "REQUIRED_WEAPON_UNAVAILABLE"
+    And proposal "PROP-TEC-004" is not registered

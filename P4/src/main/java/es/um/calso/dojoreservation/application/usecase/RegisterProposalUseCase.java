@@ -53,6 +53,9 @@ public class RegisterProposalUseCase {
         if (durationMinutes > session.maximumDurationMinutes()) {
             return RegistrationResult.reject(RejectionReason.PROPOSAL_EXCEEDS_AVAILABLE_DURATION);
         }
+        if (exercises == null || exercises.isEmpty()) {
+            return RegistrationResult.reject(RejectionReason.EXERCISES_REQUIRED);
+        }
 
         TrainingProposal proposal =
                 new TrainingProposal(proposalId, dojoId, sessionId, durationMinutes, exercises);

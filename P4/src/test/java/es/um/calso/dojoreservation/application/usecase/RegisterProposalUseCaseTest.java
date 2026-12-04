@@ -179,4 +179,17 @@ class RegisterProposalUseCaseTest {
         assertTrue(proposalRepository.findById("PROP-FIS-005").isEmpty());
     }
     
+    @Test
+    void testGivenUnavailableWeaponAndDisallowedIntensityWhenRegisterThenIntensityTakesPriority() {
+        List<Exercise> exercises = List.of(
+                new TechnicalExercise(25, Set.of(new Weapon("NUNCHAKU"))),
+                new PhysicalExercise(20, ExerciseIntensity.HIGH));
+
+        RegistrationResult result = useCase.register("DOJO-01", "SES-001", "PROP-PRIO-001", 45, exercises);
+
+        assertFalse(result.accepted());
+        assertEquals(Optional.of(RejectionReason.INTENSITY_NOT_ALLOWED), result.rejectionReason());
+        assertTrue(proposalRepository.findById("PROP-PRIO-001").isEmpty());
+    }
+    
 }

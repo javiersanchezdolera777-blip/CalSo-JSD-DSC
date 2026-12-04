@@ -73,3 +73,4 @@ classDiagram
     TrainingProposalRepository ..> TrainingProposal
     InMemoryDojoRepository ..|> DojoRepository
     InMemoryTrainingProposalRepository ..|> TrainingProposalRepository
+``` 

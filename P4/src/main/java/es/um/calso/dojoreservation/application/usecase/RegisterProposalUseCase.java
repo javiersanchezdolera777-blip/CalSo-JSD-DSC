@@ -1,11 +1,13 @@
 package es.um.calso.dojoreservation.application.usecase;
 
 import es.um.calso.dojoreservation.domain.model.Dojo;
+import es.um.calso.dojoreservation.domain.model.Exercise;
 import es.um.calso.dojoreservation.domain.model.RejectionReason;
 import es.um.calso.dojoreservation.domain.model.TrainingProposal;
 import es.um.calso.dojoreservation.domain.model.TrainingSession;
 import es.um.calso.dojoreservation.domain.port.DojoRepository;
 import es.um.calso.dojoreservation.domain.port.TrainingProposalRepository;
+import java.util.List;
 
 public class RegisterProposalUseCase {
 
@@ -32,6 +34,28 @@ public class RegisterProposalUseCase {
         }
 
         TrainingProposal proposal = new TrainingProposal(proposalId, dojoId, sessionId, durationMinutes);
+        proposalRepository.save(proposal);
+        return RegistrationResult.accept();
+    }
+
+    public RegistrationResult register(
+            String dojoId,
+            String sessionId,
+            String proposalId,
+            int durationMinutes,
+            List<Exercise> exercises) {
+        Dojo dojo = dojoRepository.findById(dojoId).orElseThrow();
+        TrainingSession session = dojo.findSessionById(sessionId).orElseThrow();
+
+        if (durationMinutes <= 0) {
+            return RegistrationResult.reject(RejectionReason.INVALID_PROPOSAL_DURATION);
+        }
+        if (durationMinutes > session.maximumDurationMinutes()) {
+            return RegistrationResult.reject(RejectionReason.PROPOSAL_EXCEEDS_AVAILABLE_DURATION);
+        }
+
+        TrainingProposal proposal =
+                new TrainingProposal(proposalId, dojoId, sessionId, durationMinutes, exercises);
         proposalRepository.save(proposal);
         return RegistrationResult.accept();
     }

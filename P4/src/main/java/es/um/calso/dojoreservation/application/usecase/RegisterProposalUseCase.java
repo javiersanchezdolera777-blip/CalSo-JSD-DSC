@@ -71,13 +71,15 @@ public class RegisterProposalUseCase {
             return RegistrationResult.reject(RejectionReason.EXERCISE_DURATION_MISMATCH);
         }
         for (Exercise exercise : exercises) {
-            if (exercise instanceof TechnicalExercise technical
-                    && !dojo.weapons().containsAll(technical.requiredWeapons())) {
-                return RegistrationResult.reject(RejectionReason.REQUIRED_WEAPON_UNAVAILABLE);
-            }
             if (exercise instanceof PhysicalExercise physical
                     && !isIntensityAllowed(session.level(), physical.intensity())) {
                 return RegistrationResult.reject(RejectionReason.INTENSITY_NOT_ALLOWED);
+            }
+        }
+        for (Exercise exercise : exercises) {
+            if (exercise instanceof TechnicalExercise technical
+                    && !dojo.weapons().containsAll(technical.requiredWeapons())) {
+                return RegistrationResult.reject(RejectionReason.REQUIRED_WEAPON_UNAVAILABLE);
             }
         }
 

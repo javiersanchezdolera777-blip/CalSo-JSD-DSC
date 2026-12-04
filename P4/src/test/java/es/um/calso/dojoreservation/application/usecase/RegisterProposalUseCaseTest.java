@@ -106,4 +106,14 @@ class RegisterProposalUseCaseTest {
         assertEquals(45, stored.get().durationMinutes());
         assertEquals(exercises, stored.get().exercises());
     }
+    
+    @Test
+    void testGivenDetailedProposalWithEmptyExercisesWhenRegisterThenRejectedWithExercisesRequired() {
+        RegistrationResult result = useCase.register("DOJO-01", "SES-001", "PROP-MIX-005C", 45, List.of());
+
+        assertFalse(result.accepted());
+        assertEquals(Optional.of(RejectionReason.EXERCISES_REQUIRED), result.rejectionReason());
+        assertTrue(proposalRepository.findById("PROP-MIX-005C").isEmpty());
+    }
+    
 }

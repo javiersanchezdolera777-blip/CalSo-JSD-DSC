@@ -8,6 +8,7 @@ import es.um.calso.dojoreservation.domain.model.TrainingSession;
 import es.um.calso.dojoreservation.domain.port.DojoRepository;
 import es.um.calso.dojoreservation.domain.port.TrainingProposalRepository;
 import java.util.List;
+import es.um.calso.dojoreservation.domain.model.TechnicalExercise;
 
 public class RegisterProposalUseCase {
 
@@ -59,11 +60,18 @@ public class RegisterProposalUseCase {
         if (exercises.stream().anyMatch(e -> e.durationMinutes() <= 0)) {
             return RegistrationResult.reject(RejectionReason.INVALID_EXERCISE_DURATION);
         }
+        
         int totalExercisesDuration = exercises.stream()
                 .mapToInt(Exercise::durationMinutes)
                 .sum();
         if (totalExercisesDuration != durationMinutes) {
             return RegistrationResult.reject(RejectionReason.EXERCISE_DURATION_MISMATCH);
+        }
+        for (Exercise exercise : exercises) {
+            if (exercise instanceof TechnicalExercise technical
+                    && !dojo.weapons().containsAll(technical.requiredWeapons())) {
+                return RegistrationResult.reject(RejectionReason.REQUIRED_WEAPON_UNAVAILABLE);
+            }
         }
 
         TrainingProposal proposal =

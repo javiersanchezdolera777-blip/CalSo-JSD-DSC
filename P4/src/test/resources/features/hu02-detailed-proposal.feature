@@ -40,3 +40,11 @@ Feature: Incorporate technical and physical exercises into a training proposal
       | TECHNICAL | 45       | NUNCHAKU |           |
     Then the proposal is rejected with reason "REQUIRED_WEAPON_UNAVAILABLE"
     And proposal "PROP-TEC-004" is not registered
+    
+  Scenario: BDD-05 - Reject a proposal with a physical exercise whose intensity is not allowed for the session level
+    Given dojo "DOJO-01" has the scheduled session "SES-001"
+    When the sensei registers detailed proposal "PROP-FIS-005" of 45 minutes for session "SES-001" with exercises:
+      | type     | duration | weapons | intensity |
+      | PHYSICAL | 45       |         | HIGH      |
+    Then the proposal is rejected with reason "INTENSITY_NOT_ALLOWED"
+    And proposal "PROP-FIS-005" is not registered

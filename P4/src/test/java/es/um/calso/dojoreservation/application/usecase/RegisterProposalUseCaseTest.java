@@ -116,4 +116,30 @@ class RegisterProposalUseCaseTest {
         assertTrue(proposalRepository.findById("PROP-MIX-005C").isEmpty());
     }
     
+    @Test
+    void testGivenExerciseWithZeroDurationWhenRegisterThenRejectedWithInvalidExerciseDuration() {
+        List<Exercise> exercises = List.of(
+                new TechnicalExercise(0, Set.of(new Weapon("BO"))),
+                new PhysicalExercise(45, ExerciseIntensity.LOW));
+
+        RegistrationResult result = useCase.register("DOJO-01", "SES-001", "PROP-MIX-005D", 45, exercises);
+
+        assertFalse(result.accepted());
+        assertEquals(Optional.of(RejectionReason.INVALID_EXERCISE_DURATION), result.rejectionReason());
+        assertTrue(proposalRepository.findById("PROP-MIX-005D").isEmpty());
+    }
+
+    @Test
+    void testGivenExerciseWithNegativeDurationWhenRegisterThenRejectedWithInvalidExerciseDuration() {
+        List<Exercise> exercises = List.of(
+                new TechnicalExercise(-5, Set.of(new Weapon("BO"))),
+                new PhysicalExercise(50, ExerciseIntensity.LOW));
+
+        RegistrationResult result = useCase.register("DOJO-01", "SES-001", "PROP-MIX-005D-NEG", 45, exercises);
+
+        assertFalse(result.accepted());
+        assertEquals(Optional.of(RejectionReason.INVALID_EXERCISE_DURATION), result.rejectionReason());
+        assertTrue(proposalRepository.findById("PROP-MIX-005D-NEG").isEmpty());
+    }
+    
 }

@@ -167,4 +167,16 @@ class RegisterProposalUseCaseTest {
         assertTrue(proposalRepository.findById("PROP-TEC-004").isEmpty());
     }
     
+    @Test
+    void testGivenPhysicalExerciseWithDisallowedIntensityForBeginnerWhenRegisterThenRejected() {
+        List<Exercise> exercises = List.of(
+                new PhysicalExercise(45, ExerciseIntensity.HIGH));
+
+        RegistrationResult result = useCase.register("DOJO-01", "SES-001", "PROP-FIS-005", 45, exercises);
+
+        assertFalse(result.accepted());
+        assertEquals(Optional.of(RejectionReason.INTENSITY_NOT_ALLOWED), result.rejectionReason());
+        assertTrue(proposalRepository.findById("PROP-FIS-005").isEmpty());
+    }
+    
 }

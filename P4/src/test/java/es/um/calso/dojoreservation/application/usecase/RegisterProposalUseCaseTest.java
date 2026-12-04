@@ -155,4 +155,16 @@ class RegisterProposalUseCaseTest {
         assertTrue(proposalRepository.findById("PROP-MIX-005B").isEmpty());
     }
     
+    @Test
+    void testGivenTechnicalExerciseWithUnavailableWeaponWhenRegisterThenRejectedWithWeaponUnavailable() {
+        List<Exercise> exercises = List.of(
+                new TechnicalExercise(45, Set.of(new Weapon("NUNCHAKU"))));
+
+        RegistrationResult result = useCase.register("DOJO-01", "SES-001", "PROP-TEC-004", 45, exercises);
+
+        assertFalse(result.accepted());
+        assertEquals(Optional.of(RejectionReason.REQUIRED_WEAPON_UNAVAILABLE), result.rejectionReason());
+        assertTrue(proposalRepository.findById("PROP-TEC-004").isEmpty());
+    }
+    
 }

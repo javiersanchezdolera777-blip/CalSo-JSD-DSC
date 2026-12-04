@@ -9,6 +9,9 @@ import es.um.calso.dojoreservation.domain.port.DojoRepository;
 import es.um.calso.dojoreservation.domain.port.TrainingProposalRepository;
 import java.util.List;
 import es.um.calso.dojoreservation.domain.model.TechnicalExercise;
+import es.um.calso.dojoreservation.domain.model.ExerciseIntensity;
+import es.um.calso.dojoreservation.domain.model.PhysicalExercise;
+import es.um.calso.dojoreservation.domain.model.TrainingLevel;
 
 public class RegisterProposalUseCase {
 
@@ -72,11 +75,24 @@ public class RegisterProposalUseCase {
                     && !dojo.weapons().containsAll(technical.requiredWeapons())) {
                 return RegistrationResult.reject(RejectionReason.REQUIRED_WEAPON_UNAVAILABLE);
             }
+            if (exercise instanceof PhysicalExercise physical
+                    && !isIntensityAllowed(session.level(), physical.intensity())) {
+                return RegistrationResult.reject(RejectionReason.INTENSITY_NOT_ALLOWED);
+            }
         }
 
         TrainingProposal proposal =
                 new TrainingProposal(proposalId, dojoId, sessionId, durationMinutes, exercises);
         proposalRepository.save(proposal);
         return RegistrationResult.accept();
+    }
+
+    private boolean isIntensityAllowed(TrainingLevel level, ExerciseIntensity intensity) {
+        return switch (level) {
+            case BEGINNER -> intensity == ExerciseIntensity.LOW;
+            case INTERMEDIATE -> intensity != ExerciseIntensity.HIGH;
+            case ADVANCED -> true;
+        };
+    
     }
 }

@@ -28,12 +28,16 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import es.um.calso.dojoreservation.application.usecase.RequestAiProposalUseCase;
 
 public class RegisterProposalSteps {
 
     private final DojoRepository dojoRepository = new InMemoryDojoRepository();
     private final TrainingProposalRepository proposalRepository = new InMemoryTrainingProposalRepository();
     private final RegisterProposalUseCase useCase = new RegisterProposalUseCase(dojoRepository, proposalRepository);
+    
+    private String aiProviderResponse;
+    private final RequestAiProposalUseCase aiProposalUseCase =new RequestAiProposalUseCase(dojoRepository, proposalRepository,(dojo, session) -> aiProviderResponse);
 
     private String selectedDojoId;
     private RegistrationResult registrationResult;
@@ -44,6 +48,10 @@ public class RegisterProposalSteps {
         Dojo dojo = dojoRepository.findById(dojoId).orElseThrow();
         dojo.findSessionById(sessionId).orElseThrow();
         this.selectedDojoId = dojoId;
+    }
+    @Given("the AI provider returns the following JSON:")
+    public void theAiProviderReturnsTheFollowingJson(String json) {
+        this.aiProviderResponse = json;
     }
 
     @When("the sensei registers proposal {string} of {int} minutes for session {string}")
@@ -70,6 +78,13 @@ public class RegisterProposalSteps {
         this.submittedExercises = List.of();
         this.registrationResult =
                 useCase.register(selectedDojoId, sessionId, proposalId, durationMinutes, List.of());
+    }
+    
+    @When("the sensei requests an AI proposal for session {string}")
+    public void theSenseiRequestsAnAiProposalForSession(String sessionId) {
+        this.submittedExercises = null;
+        this.registrationResult =
+                aiProposalUseCase.request(selectedDojoId, sessionId);
     }
 
     @Then("the proposal is accepted")
@@ -98,7 +113,9 @@ public class RegisterProposalSteps {
         assertEquals(dojoId, stored.get().dojoId());
         assertEquals(sessionId, stored.get().sessionId());
         assertEquals(expectedExercises, stored.get().exercises().size());
-        assertEquals(submittedExercises, stored.get().exercises());
+        if (submittedExercises != null) {
+            assertEquals(submittedExercises, stored.get().exercises());
+        }
     }
 
     @Then("the proposal is rejected with reason {string}")

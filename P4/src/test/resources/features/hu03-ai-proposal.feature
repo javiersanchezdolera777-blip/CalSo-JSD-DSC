@@ -79,3 +79,14 @@ Feature: Request AI-generated training proposals for scheduled sessions
     Then the proposal is rejected with reason "EXTERNAL_RESPONSE_INVALID"
     And proposal "PROP-IA-010" is not registered
     
+    
+  Scenario: BDD-09 - Reject AI provider access error
+    Given dojo "DOJO-01" has the scheduled session "SES-001"
+    And the AI provider returns the following JSON:
+      """json
+      {"error": "Invalid access"}
+      """
+    When the sensei requests an AI proposal for session "SES-001"
+    Then the proposal is rejected with reason "AI_SERVICE_UNAVAILABLE"
+    And no proposal is registered for session "SES-001"
+    

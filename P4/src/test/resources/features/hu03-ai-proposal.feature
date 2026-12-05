@@ -177,3 +177,33 @@ Feature: Request AI-generated training proposals for scheduled sessions
     Then the proposal is rejected with reason "INTENSITY_NOT_ALLOWED"
     And proposal "PROP-IA-010" is not registered
     
+    
+    
+  Scenario: BDD-13d - Reject unbalanced combined exercise
+    Given dojo "DOJO-01" has the scheduled session "SES-001"
+    And the AI provider returns the following JSON:
+      """json
+      {
+        "proposalId": "PROP-IA-010",
+        "durationMinutes": 30,
+        "exercises": [{
+          "type": "COMBINED",
+          "description": "Basic mixed training",
+          "durationMinutes": 30,
+          "technical": {
+            "description": "BO basics",
+            "durationMinutes": 11,
+            "requiredWeapons": ["BO"]
+          },
+          "physical": {
+            "description": "Mobility",
+            "durationMinutes": 19,
+            "intensity": "LOW"
+          }
+        }]
+      }
+      """
+    When the sensei requests an AI proposal for session "SES-001"
+    Then the proposal is rejected with reason "COMBINED_EXERCISE_UNBALANCED"
+    And proposal "PROP-IA-010" is not registered
+    

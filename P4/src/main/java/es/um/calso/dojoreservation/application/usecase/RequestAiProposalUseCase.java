@@ -20,6 +20,8 @@ import es.um.calso.dojoreservation.domain.model.Weapon;
 import es.um.calso.dojoreservation.domain.port.AiProposalProvider;
 import es.um.calso.dojoreservation.domain.port.DojoRepository;
 import es.um.calso.dojoreservation.domain.port.TrainingProposalRepository;
+import es.um.calso.dojoreservation.domain.model.RejectionReason;
+
 
 public class RequestAiProposalUseCase {
 
@@ -49,6 +51,10 @@ public class RequestAiProposalUseCase {
 
         try {
             JsonNode root = objectMapper.readTree(response);
+            if (root.has("error")) {
+                return RegistrationResult.reject(
+                        RejectionReason.AI_SERVICE_UNAVAILABLE);
+            }
 
             String proposalId = root.path("proposalId").asText();
             int durationMinutes = root.path("durationMinutes").asInt();
@@ -98,4 +104,5 @@ public class RequestAiProposalUseCase {
 
         return exercises;
     }
+    
 }

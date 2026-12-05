@@ -3,6 +3,8 @@ package es.um.calso.dojoreservation.application.usecase;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.fail;
 import es.um.calso.dojoreservation.domain.model.Dojo;
 import es.um.calso.dojoreservation.domain.model.Exercise;
 import es.um.calso.dojoreservation.domain.model.ExerciseIntensity;
@@ -121,4 +123,62 @@ class RequestAiProposalUseCaseTest {
         assertEquals(20, physical.durationMinutes());
         assertEquals(ExerciseIntensity.LOW, physical.intensity());
     }
+
+@Test
+void testGivenMalformedAiJsonWhenRequestThenRejectedAsExternalResponseInvalidAndNotStored() {
+    String malformedResponse = """
+        {
+          "proposalId": "PROP-IA-010",
+          "durationMinutes" : 30,
+          {
+            "type": "COMBINED",
+            "description": "Basic mixed training",
+            "durationMinutes": 30,
+            "technical": {
+              "description": "BO basics",
+              "durationMinutes": 15,
+              "requiredWeapons": ["BO"]
+            },
+            "physical": {
+              "description":  "Mobility",
+              "durationMinutes": 15,
+              "intensity": "LOW"
+            }
+          }
+        }
+        """;
+
+    AiProposalProvider malformedProvider =
+            (dojo, session) -> malformedResponse;
+
+    RequestAiProposalUseCase malformedUseCase =
+            new RequestAiProposalUseCase(
+                    dojoRepository,
+                    proposalRepository,
+                    malformedProvider);
+
+    RegistrationResult result;
+
+    try {
+        result = malformedUseCase.request("DOJO-01", "SES-001");
+    } catch (IllegalArgumentException exception) {
+
+        assertTrue(
+                proposalRepository.findById("PROP-IA-010").isEmpty());
+
+        fail("El JSON malformado debe producir EXTERNAL_RESPONSE_INVALID "
+                + "en lugar de lanzar una excepción");
+        return;
+    }
+
+    assertFalse(result.accepted());
+
+    assertEquals(
+            "EXTERNAL_RESPONSE_INVALID",
+            result.rejectionReason().orElseThrow().name());
+
+    assertTrue(
+            proposalRepository.findById("PROP-IA-010").isEmpty());
+}
+
 }

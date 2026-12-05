@@ -21,6 +21,9 @@ import es.um.calso.dojoreservation.infrastructure.persistence.InMemoryDojoReposi
 import es.um.calso.dojoreservation.infrastructure.persistence.InMemoryTrainingProposalRepository;
 import es.um.calso.dojoreservation.domain.port.TrainingProposalRepository;
 import es.um.calso.dojoreservation.domain.model.TrainingProposal;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+
+import es.um.calso.dojoreservation.domain.model.CombinedExercise;
 
 import java.util.List;
 import java.util.Set;
@@ -219,5 +222,79 @@ class RequestAiProposalUseCaseTest {
 	    // El proveedor no disponible nunca debe provocar un guardado.
 	    verify(repositoryMock, never()).save(any(TrainingProposal.class));
 	}
+
+	@Test
+	void testGivenValidCombinedAiResponseWhenRequestThenProposalIsAcceptedAndStored() {
+	
+	    String combinedResponse = """
+	        {
+	          "proposalId": "PROP-IA-010",
+	          "durationMinutes": 30,
+	          "exercises": [{
+	            "type": "COMBINED",
+	            "description": "Basic mixed training",
+	            "durationMinutes": 30,
+	            "technical": {
+	              "description": "BO basics",
+	              "durationMinutes": 15,
+	              "requiredWeapons": ["BO"]
+	            },
+	            "physical": {
+	              "description": "Mobility",
+	              "durationMinutes": 15,
+	              "intensity": "LOW"
+	            }
+	          }]
+	        }
+	        """;
+	
+	    AiProposalProvider combinedProvider =
+	            (dojo, session) -> combinedResponse;
+	
+	    RequestAiProposalUseCase combinedUseCase =
+	            new RequestAiProposalUseCase(
+	                    dojoRepository,
+	                    proposalRepository,
+	                    combinedProvider);
+	
+	    RegistrationResult result = assertDoesNotThrow(
+	            () -> combinedUseCase.request("DOJO-01", "SES-001"));
+	
+	    assertTrue(result.accepted());
+	
+	    TrainingProposal proposal = proposalRepository
+	            .findById("PROP-IA-010")
+	            .orElseThrow();
+	
+	    assertEquals("DOJO-01", proposal.dojoId());
+	    assertEquals("SES-001", proposal.sessionId());
+	    assertEquals(30, proposal.durationMinutes());
+	    assertEquals(1, proposal.exercises().size());
+	
+	    Exercise exercise = proposal.exercises().get(0);
+	
+	    assertTrue(exercise instanceof CombinedExercise);
+	
+	    CombinedExercise combined = (CombinedExercise) exercise;
+	
+	    assertEquals(30, combined.durationMinutes());
+	
+	    assertEquals(
+	            15,
+	            combined.technicalExercise().durationMinutes());
+	
+	    assertEquals(
+	            Set.of(new Weapon("BO")),
+	            combined.technicalExercise().requiredWeapons());
+	
+	    assertEquals(
+	            15,
+	            combined.physicalExercise().durationMinutes());
+	
+	    assertEquals(
+	            ExerciseIntensity.LOW,
+	            combined.physicalExercise().intensity());
+	}
+	
 
 }

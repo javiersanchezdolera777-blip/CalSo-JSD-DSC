@@ -3,6 +3,10 @@ package es.um.calso.dojoreservation.acceptance;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 
 import es.um.calso.dojoreservation.application.usecase.RegisterProposalUseCase;
 import es.um.calso.dojoreservation.application.usecase.RegistrationResult;
@@ -33,7 +37,8 @@ import es.um.calso.dojoreservation.application.usecase.RequestAiProposalUseCase;
 public class RegisterProposalSteps {
 
     private final DojoRepository dojoRepository = new InMemoryDojoRepository();
-    private final TrainingProposalRepository proposalRepository = new InMemoryTrainingProposalRepository();
+    private final TrainingProposalRepository proposalRepository =
+            spy(new InMemoryTrainingProposalRepository());
     private final RegisterProposalUseCase useCase = new RegisterProposalUseCase(dojoRepository, proposalRepository);
     
     private String aiProviderResponse;
@@ -129,6 +134,12 @@ public class RegisterProposalSteps {
     @Then("proposal {string} is not registered")
     public void proposalIsNotRegistered(String proposalId) {
         assertTrue(proposalRepository.findById(proposalId).isEmpty());
+    }
+    @Then("no proposal is registered for session {string}")
+    public void noProposalIsRegisteredForSession(String sessionId) {
+        verify(proposalRepository, never()).save(
+                argThat(proposal -> proposal != null
+                        && sessionId.equals(proposal.sessionId())));
     }
 
     private Exercise toExercise(Map<String, String> row) {

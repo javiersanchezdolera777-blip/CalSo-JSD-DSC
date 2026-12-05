@@ -21,6 +21,8 @@ import es.um.calso.dojoreservation.domain.port.AiProposalProvider;
 import es.um.calso.dojoreservation.domain.port.DojoRepository;
 import es.um.calso.dojoreservation.domain.port.TrainingProposalRepository;
 import es.um.calso.dojoreservation.domain.model.RejectionReason;
+import es.um.calso.dojoreservation.domain.model.CombinedExercise;
+
 
 
 public class RequestAiProposalUseCase {
@@ -96,6 +98,31 @@ public class RequestAiProposalUseCase {
 
                     exercises.add(new PhysicalExercise(duration, intensity));
                 }
+
+				case "COMBINED" -> {
+				    JsonNode technicalNode = exerciseNode.path("technical");
+				    JsonNode physicalNode = exerciseNode.path("physical");
+				
+				    Set<Weapon> requiredWeapons = new HashSet<>();
+				
+				    for (JsonNode weaponNode : technicalNode.path("requiredWeapons")) {
+				        requiredWeapons.add(new Weapon(weaponNode.asText()));
+				    }
+				
+				    TechnicalExercise technicalExercise = new TechnicalExercise(
+				            technicalNode.path("durationMinutes").asInt(),
+				            requiredWeapons);
+				
+				    PhysicalExercise physicalExercise = new PhysicalExercise(
+				            physicalNode.path("durationMinutes").asInt(),
+				            ExerciseIntensity.valueOf(
+				                    physicalNode.path("intensity").asText()));
+				
+				    exercises.add(new CombinedExercise(
+				            technicalExercise,
+				            physicalExercise));
+				}
+
 
                 default -> throw new IllegalArgumentException(
                         "Unsupported exercise type: " + type);

@@ -295,6 +295,62 @@ class RequestAiProposalUseCaseTest {
 	            ExerciseIntensity.LOW,
 	            combined.physicalExercise().intensity());
 	}
+
+	@Test
+	void testGivenUnbalancedCombinedAiResponseWhenRequestThenRejectedAndNotStored() {
 	
+	    String unbalancedResponse = """
+	        {
+	          "proposalId": "PROP-IA-010",
+	          "durationMinutes": 30,
+	          "exercises": [{
+	            "type": "COMBINED",
+	            "description": "Basic mixed training",
+	            "durationMinutes": 30,
+	            "technical": {
+	              "description": "BO basics",
+	              "durationMinutes": 11,
+	              "requiredWeapons": ["BO"]
+	            },
+	            "physical": {
+	              "description": "Mobility",
+	              "durationMinutes": 19,
+	              "intensity": "LOW"
+	            }
+	          }]
+	        }
+	        """;
+	
+	    AiProposalProvider unbalancedProvider =
+	            (dojo, session) -> unbalancedResponse;
+	
+	    TrainingProposalRepository repositoryMock =
+	            mock(TrainingProposalRepository.class);
+	
+	    RequestAiProposalUseCase unbalancedUseCase =
+	            new RequestAiProposalUseCase(
+	                    dojoRepository,
+	                    repositoryMock,
+	                    unbalancedProvider);
+	
+	    RegistrationResult result;
+	
+	    try {
+	        result = unbalancedUseCase.request("DOJO-01", "SES-001");
+	    } catch (IllegalArgumentException exception) {
+	        fail("An unbalanced combined exercise must return "
+	                + "COMBINED_EXERCISE_UNBALANCED instead of throwing an exception");
+	        return;
+	    }
+	
+	    assertFalse(result.accepted());
+	
+	    assertEquals(
+	            "COMBINED_EXERCISE_UNBALANCED",
+	            result.rejectionReason().orElseThrow().name());
+	
+	    verify(repositoryMock, never()).save(any(TrainingProposal.class));
+	}
+
 
 }

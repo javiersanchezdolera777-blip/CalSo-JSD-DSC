@@ -29,8 +29,7 @@ public record CombinedExercise(
         if (5L * technicalExercise.durationMinutes() < 2L * combinedDuration
                 || 5L * physicalExercise.durationMinutes() < 2L * combinedDuration) {
 
-            throw new IllegalArgumentException(
-                    "Each component must represent at least 40% of the combined exercise duration");
+            throw new UnbalancedCombinedExerciseException();
         }
     }
 

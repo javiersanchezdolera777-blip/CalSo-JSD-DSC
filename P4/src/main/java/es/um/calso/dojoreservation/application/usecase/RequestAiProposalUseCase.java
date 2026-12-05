@@ -22,6 +22,7 @@ import es.um.calso.dojoreservation.domain.port.DojoRepository;
 import es.um.calso.dojoreservation.domain.port.TrainingProposalRepository;
 import es.um.calso.dojoreservation.domain.model.RejectionReason;
 import es.um.calso.dojoreservation.domain.model.CombinedExercise;
+import es.um.calso.dojoreservation.domain.model.UnbalancedCombinedExerciseException;
 
 
 
@@ -66,10 +67,16 @@ public class RequestAiProposalUseCase {
             return registerProposalUseCase.register(
                     dojoId, sessionId, proposalId, durationMinutes, exercises);
 
-        } catch (JsonProcessingException exception) {
-            return RegistrationResult.reject(
-                    RejectionReason.EXTERNAL_RESPONSE_INVALID);
-        }
+        } catch (UnbalancedCombinedExerciseException exception) {
+	
+	        return RegistrationResult.reject(
+	                RejectionReason.COMBINED_EXERCISE_UNBALANCED);
+	
+	    } catch (JsonProcessingException exception) {
+	
+	        return RegistrationResult.reject(
+	                RejectionReason.EXTERNAL_RESPONSE_INVALID);
+	    }
     }
 
     private List<Exercise> parseExercises(JsonNode exercisesNode) {

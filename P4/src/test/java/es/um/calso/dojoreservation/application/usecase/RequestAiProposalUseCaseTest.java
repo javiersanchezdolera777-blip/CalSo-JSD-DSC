@@ -68,6 +68,113 @@ class RequestAiProposalUseCaseTest {
         }
         """;
 
+	private String combinedJson(
+	        String proposalId,
+	        int proposalDuration,
+	        int combinedDuration,
+	        int technicalDuration,
+	        int physicalDuration) {
+	
+	    return """
+	        {
+	          "proposalId": "%s",
+	          "durationMinutes": %d,
+	          "exercises": [{
+	            "type": "COMBINED",
+	            "description": "Basic mixed training",
+	            "durationMinutes": %d,
+	            "technical": {
+	              "description": "BO basics",
+	              "durationMinutes": %d,
+	              "requiredWeapons": ["BO"]
+	            },
+	            "physical": {
+	              "description": "Mobility",
+	              "durationMinutes": %d,
+	              "intensity": "LOW"
+	            }
+	          }]
+	        }
+	        """.formatted(
+	                proposalId,
+	                proposalDuration,
+	                combinedDuration,
+	                technicalDuration,
+	                physicalDuration);
+	}
+	
+	private void assertAcceptedCombinedProposal(
+	        String proposalId,
+	        int technicalMinutes,
+	        int physicalMinutes) {
+	
+	    String response = combinedJson(
+	            proposalId, 30, 30, technicalMinutes, physicalMinutes);
+	
+	    AiProposalProvider provider = (dojo, session) -> response;
+	
+	    RequestAiProposalUseCase combinedUseCase =
+	            new RequestAiProposalUseCase(
+	                    dojoRepository,
+	                    proposalRepository,
+	                    provider);
+	
+	    RegistrationResult result =
+	            combinedUseCase.request("DOJO-01", "SES-001");
+	
+	    assertTrue(result.accepted());
+	
+	    TrainingProposal proposal = proposalRepository
+	            .findById(proposalId)
+	            .orElseThrow();
+	
+	    assertEquals("DOJO-01", proposal.dojoId());
+	    assertEquals("SES-001", proposal.sessionId());
+	    assertEquals(30, proposal.durationMinutes());
+	    assertEquals(1, proposal.exercises().size());
+	
+	    Exercise exercise = proposal.exercises().get(0);
+	
+	    assertTrue(exercise instanceof CombinedExercise);
+	
+	    CombinedExercise combined = (CombinedExercise) exercise;
+	
+	    assertEquals(technicalMinutes,
+	            combined.technicalExercise().durationMinutes());
+	
+	    assertEquals(physicalMinutes,
+	            combined.physicalExercise().durationMinutes());
+	}
+
+	private RegistrationResult requestCombinedProposal(
+	        String proposalId,
+	        int proposalDuration,
+	        int combinedDuration,
+	        int technicalDuration,
+	        int physicalDuration,
+	        TrainingProposalRepository repository) {
+	
+	    String response = combinedJson(
+	            proposalId,
+	            proposalDuration,
+	            combinedDuration,
+	            technicalDuration,
+	            physicalDuration);
+	
+	    AiProposalProvider provider = (dojo, session) -> response;
+	
+	    RequestAiProposalUseCase combinedUseCase =
+	            new RequestAiProposalUseCase(
+	                    dojoRepository,
+	                    repository,
+	                    provider);
+	
+	    return combinedUseCase.request("DOJO-01", "SES-001");
+}
+
+
+
+
     @BeforeEach
     void setUp() {
         dojoRepository = new InMemoryDojoRepository();
@@ -347,6 +454,113 @@ class RequestAiProposalUseCaseTest {
 	
 	    assertEquals(
 	            "COMBINED_EXERCISE_UNBALANCED",
+	            result.rejectionReason().orElseThrow().name());
+	
+	    verify(repositoryMock, never()).save(any(TrainingProposal.class));
+	}
+	
+	@Test
+	void testGivenCombinedExerciseWith12And18MinutesWhenRequestThenAcceptedAndRetrieved() {
+	    assertAcceptedCombinedProposal("PROP-IA-012", 12, 18);
+	}
+
+	@Test
+	void testGivenCombinedExerciseWith18And12MinutesWhenRequestThenAcceptedAndRetrieved() {
+	    assertAcceptedCombinedProposal("PROP-IA-018", 18, 12);
+	}
+
+	@Test
+	void testGivenUnbalancedCombined19And11WhenRequestThenRejectedAndNotStored() {
+	
+	    String response = combinedJson(
+	            "PROP-IA-019", 30, 30, 19, 11);
+	
+	    TrainingProposalRepository repositoryMock =
+	            mock(TrainingProposalRepository.class);
+	
+	    AiProposalProvider provider = (dojo, session) -> response;
+	
+	    RequestAiProposalUseCase combinedUseCase =
+	            new RequestAiProposalUseCase(
+	                    dojoRepository,
+	                    repositoryMock,
+	                    provider);
+	
+	    RegistrationResult result =
+	            combinedUseCase.request("DOJO-01", "SES-001");
+	
+	    assertFalse(result.accepted());
+	
+	    assertEquals(
+	            "COMBINED_EXERCISE_UNBALANCED",
+	            result.rejectionReason().orElseThrow().name());
+	
+	    verify(repositoryMock, never()).save(any(TrainingProposal.class));
+	}
+
+	@Test
+	void testGivenUnbalancedCombinedExceedingSessionDurationWhenRequestThenGlobalDurationRejectionHasPriority() {
+	
+	    TrainingProposalRepository repositoryMock =
+	            mock(TrainingProposalRepository.class);
+	
+	    RegistrationResult result = requestCombinedProposal(
+	            "PROP-PRIORITY-075",
+	            75, 75, 27, 48,
+	            repositoryMock);
+	
+	    assertFalse(result.accepted());
+	
+	    assertEquals(
+	            "PROPOSAL_EXCEEDS_AVAILABLE_DURATION",
+	            result.rejectionReason().orElseThrow().name());
+	
+	    verify(repositoryMock, never()).save(any(TrainingProposal.class));
+	}
+	
+	@Test
+	void testGivenUnbalancedCombinedWithIncorrectProposalSumWhenRequestThenStructuralRejectionHasPriority() {
+	
+	    TrainingProposalRepository repositoryMock =
+	            mock(TrainingProposalRepository.class);
+	
+	    RegistrationResult result = requestCombinedProposal(
+	            "PROP-PRIORITY-031",
+	            31, 30, 11, 19,
+	            repositoryMock);
+	
+	    assertFalse(result.accepted());
+	
+	    assertEquals(
+	            "EXERCISE_DURATION_MISMATCH",
+	            result.rejectionReason().orElseThrow().name());
+	
+	    verify(repositoryMock, never()).save(any(TrainingProposal.class));
+	}
+	
+	@Test
+	void testGivenCombinedWithNonPositiveComponentDurationWhenRequestThenInvalidExerciseDuration() {
+	
+	    TrainingProposalRepository repositoryMock =
+	            mock(TrainingProposalRepository.class);
+	
+	    RegistrationResult result;
+	
+	    try {
+	        result = requestCombinedProposal(
+	                "PROP-INVALID-DURATION",
+	                30, 30, 0, 30,
+	                repositoryMock);
+	    } catch (IllegalArgumentException exception) {
+	        fail("A non-positive component duration must return "
+	                + "INVALID_EXERCISE_DURATION instead of throwing an exception");
+	        return;
+	    }
+	
+	    assertFalse(result.accepted());
+	
+	    assertEquals(
+	            "INVALID_EXERCISE_DURATION",
 	            result.rejectionReason().orElseThrow().name());
 	
 	    verify(repositoryMock, never()).save(any(TrainingProposal.class));

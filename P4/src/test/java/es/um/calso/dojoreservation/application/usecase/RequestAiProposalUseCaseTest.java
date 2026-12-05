@@ -19,6 +19,8 @@ import es.um.calso.dojoreservation.domain.port.AiProposalProvider;
 import es.um.calso.dojoreservation.domain.port.TrainingProposalRepository;
 import es.um.calso.dojoreservation.infrastructure.persistence.InMemoryDojoRepository;
 import es.um.calso.dojoreservation.infrastructure.persistence.InMemoryTrainingProposalRepository;
+import es.um.calso.dojoreservation.domain.port.TrainingProposalRepository;
+import es.um.calso.dojoreservation.domain.model.TrainingProposal;
 
 import java.util.List;
 import java.util.Set;
@@ -26,6 +28,12 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+
 
 class RequestAiProposalUseCaseTest {
 
@@ -123,62 +131,93 @@ class RequestAiProposalUseCaseTest {
         assertEquals(20, physical.durationMinutes());
         assertEquals(ExerciseIntensity.LOW, physical.intensity());
     }
+	
+	@Test
+	void testGivenMalformedAiJsonWhenRequestThenRejectedAsExternalResponseInvalidAndNotStored() {
+	    String malformedResponse = """
+	        {
+	          "proposalId": "PROP-IA-010",
+	          "durationMinutes" : 30,
+	          {
+	            "type": "COMBINED",
+	            "description": "Basic mixed training",
+	            "durationMinutes": 30,
+	            "technical": {
+	              "description": "BO basics",
+	              "durationMinutes": 15,
+	              "requiredWeapons": ["BO"]
+	            },
+	            "physical": {
+	              "description":  "Mobility",
+	              "durationMinutes": 15,
+	              "intensity": "LOW"
+	            }
+	          }
+	        }
+	        """;
+	
+	    AiProposalProvider malformedProvider =
+	            (dojo, session) -> malformedResponse;
+	
+	    RequestAiProposalUseCase malformedUseCase =
+	            new RequestAiProposalUseCase(
+	                    dojoRepository,
+	                    proposalRepository,
+	                    malformedProvider);
+	
+	    RegistrationResult result;
+	
+	    try {
+	        result = malformedUseCase.request("DOJO-01", "SES-001");
+	    } catch (IllegalArgumentException exception) {
+	
+	        assertTrue(
+	                proposalRepository.findById("PROP-IA-010").isEmpty());
+	
+	        fail("El JSON malformado debe producir EXTERNAL_RESPONSE_INVALID "
+	                + "en lugar de lanzar una excepción");
+	        return;
+	    }
+	
+	    assertFalse(result.accepted());
+	
+	    assertEquals(
+	            "EXTERNAL_RESPONSE_INVALID",
+	            result.rejectionReason().orElseThrow().name());
+	
+	    assertTrue(
+	            proposalRepository.findById("PROP-IA-010").isEmpty());
+	}
 
-@Test
-void testGivenMalformedAiJsonWhenRequestThenRejectedAsExternalResponseInvalidAndNotStored() {
-    String malformedResponse = """
-        {
-          "proposalId": "PROP-IA-010",
-          "durationMinutes" : 30,
-          {
-            "type": "COMBINED",
-            "description": "Basic mixed training",
-            "durationMinutes": 30,
-            "technical": {
-              "description": "BO basics",
-              "durationMinutes": 15,
-              "requiredWeapons": ["BO"]
-            },
-            "physical": {
-              "description":  "Mobility",
-              "durationMinutes": 15,
-              "intensity": "LOW"
-            }
-          }
-        }
-        """;
 
-    AiProposalProvider malformedProvider =
-            (dojo, session) -> malformedResponse;
-
-    RequestAiProposalUseCase malformedUseCase =
-            new RequestAiProposalUseCase(
-                    dojoRepository,
-                    proposalRepository,
-                    malformedProvider);
-
-    RegistrationResult result;
-
-    try {
-        result = malformedUseCase.request("DOJO-01", "SES-001");
-    } catch (IllegalArgumentException exception) {
-
-        assertTrue(
-                proposalRepository.findById("PROP-IA-010").isEmpty());
-
-        fail("El JSON malformado debe producir EXTERNAL_RESPONSE_INVALID "
-                + "en lugar de lanzar una excepción");
-        return;
-    }
-
-    assertFalse(result.accepted());
-
-    assertEquals(
-            "EXTERNAL_RESPONSE_INVALID",
-            result.rejectionReason().orElseThrow().name());
-
-    assertTrue(
-            proposalRepository.findById("PROP-IA-010").isEmpty());
-}
+	@Test
+	void testGivenAiProviderReturnsAccessErrorWhenRequestThenServiceUnavailableAndNotStored() {
+	
+	    // Mock: permite comprobar que nunca se guarda una propuesta.
+	    TrainingProposalRepository repositoryMock =
+	            mock(TrainingProposalRepository.class);
+	
+	    // Stub: devuelve la respuesta de error acordada.
+	    AiProposalProvider unavailableProvider =
+	            (dojo, session) -> "{\"error\": \"Invalid access\"}";
+	
+	    RequestAiProposalUseCase errorUseCase =
+	            new RequestAiProposalUseCase(
+	                    dojoRepository,
+	                    repositoryMock,
+	                    unavailableProvider);
+	
+	    RegistrationResult result =
+	            errorUseCase.request("DOJO-01", "SES-001");
+	
+	    assertFalse(result.accepted());
+	
+	    assertEquals(
+	            "AI_SERVICE_UNAVAILABLE",
+	            result.rejectionReason().orElseThrow().name());
+	
+	    // El proveedor no disponible nunca debe provocar un guardado.
+	    verify(repositoryMock, never()).save(any(TrainingProposal.class));
+	}
 
 }

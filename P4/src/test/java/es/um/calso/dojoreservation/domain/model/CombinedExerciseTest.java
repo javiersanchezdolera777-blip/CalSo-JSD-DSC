@@ -74,5 +74,49 @@ class CombinedExerciseTest {
                 IllegalArgumentException.class,
                 () -> createCombined(15, "BO", 0, ExerciseIntensity.LOW));
     }
+
+	@Test
+	void testGivenCombinedExerciseWith15And15MinutesWhenCreateThenAccepted() {
+	
+	    CombinedExercise combined = createCombined(
+	            15, "BO", 15, ExerciseIntensity.LOW);
+	
+	    assertEquals(30, combined.durationMinutes());
+	}
+	
+	@Test
+	void testGivenCombinedExerciseWith12And18MinutesWhenCreateThenAccepted() {
+	
+	    CombinedExercise combined = createCombined(
+	            12, "BO", 18, ExerciseIntensity.LOW);
+	
+	    assertEquals(30, combined.durationMinutes());
+	}
+	
+	@Test
+	void testGivenCombinedExerciseWith18And12MinutesWhenCreateThenAccepted() {
+	
+	    CombinedExercise combined = createCombined(
+	            18, "BO", 12, ExerciseIntensity.LOW);
+	
+	    assertEquals(30, combined.durationMinutes());
+	}
+	
+	@Test
+	void testGivenCombinedExerciseWith11And19MinutesWhenCreateThenRejected() {
+	
+	    assertThrows(
+	            IllegalArgumentException.class,
+	            () -> createCombined(11, "BO", 19, ExerciseIntensity.LOW));
+	}
+	
+	@Test
+	void testGivenCombinedExerciseWith19And11MinutesWhenCreateThenRejected() {
+	
+	    assertThrows(
+	            IllegalArgumentException.class,
+	            () -> createCombined(19, "BO", 11, ExerciseIntensity.LOW));
+	}
+
 }
 

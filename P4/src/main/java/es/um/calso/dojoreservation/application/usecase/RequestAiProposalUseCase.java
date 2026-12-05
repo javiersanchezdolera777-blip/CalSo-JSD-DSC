@@ -8,6 +8,7 @@ import java.util.Set;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import es.um.calso.dojoreservation.domain.model.RejectionReason;
 
 import es.um.calso.dojoreservation.domain.model.Dojo;
 import es.um.calso.dojoreservation.domain.model.Exercise;
@@ -58,8 +59,8 @@ public class RequestAiProposalUseCase {
                     dojoId, sessionId, proposalId, durationMinutes, exercises);
 
         } catch (JsonProcessingException exception) {
-            throw new IllegalArgumentException(
-                    "The AI provider returned invalid JSON", exception);
+            return RegistrationResult.reject(
+                    RejectionReason.EXTERNAL_RESPONSE_INVALID);
         }
     }
 
